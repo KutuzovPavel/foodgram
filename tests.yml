@@ -3,4 +3,4 @@ foodgram_domain: foodgram.example.com
 dockerhub_username: dockerhub_user
 login: admin_admin
 password: qwerty123@
-EDU_PROVISIONING_ID: your_provisioning_id
+EDU_PROVISIONING_ID: s12345
