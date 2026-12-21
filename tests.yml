@@ -1,3 +1,5 @@
 repo_owner: username
 foodgram_domain: foodgram.example.com
 dockerhub_username: dockerhub_user
+login: admin_admin
+password: qwerty123@
