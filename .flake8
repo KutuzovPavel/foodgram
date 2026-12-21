@@ -1,0 +1,12 @@
+[flake8]
+max-line-length = 79
+exclude =
+    venv,
+    */migrations/*,
+    settings.py
+ignore = D100,D101,D102,D103,D104,D105,D106,D107,I100,I201,I001,I005
+
+
+
+
+
