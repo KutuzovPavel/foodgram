@@ -2,24 +2,28 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
+MAX_EMAIL_LENGTH = 254
+MAX_NAME_LENGTH = 150
+
+
 class User(AbstractUser):
     email = models.EmailField(
         'адрес электронной почты',
-        max_length=254,
+        max_length=MAX_EMAIL_LENGTH,
         unique=True,
     )
     username = models.CharField(
         'уникальный юзернейм',
-        max_length=150,
+        max_length=MAX_NAME_LENGTH,
         unique=True,
     )
     first_name = models.CharField(
         'имя',
-        max_length=150,
+        max_length=MAX_NAME_LENGTH,
     )
     last_name = models.CharField(
         'фамилия',
-        max_length=150,
+        max_length=MAX_NAME_LENGTH,
     )
     avatar = models.ImageField(
         'аватар',
@@ -29,12 +33,12 @@ class User(AbstractUser):
     )
 
     USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = ['username', 'first_name', 'last_name']
+    REQUIRED_FIELDS = ('username', 'first_name', 'last_name')
 
     class Meta:
         verbose_name = 'пользователь'
         verbose_name_plural = 'пользователи'
-        ordering = ['username']
+        ordering = ('username',)
 
     def __str__(self):
         return self.username
@@ -57,12 +61,12 @@ class Subscribe(models.Model):
     class Meta:
         verbose_name = 'подписка'
         verbose_name_plural = 'подписки'
-        constraints = [
+        constraints = (
             models.UniqueConstraint(
-                fields=['user', 'author'],
+                fields=('user', 'author'),
                 name='unique_subscribe',
             ),
-        ]
+        )
 
     def __str__(self):
         return f'{self.user} подписан на {self.author}'

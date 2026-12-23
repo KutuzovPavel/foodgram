@@ -140,3 +140,9 @@ dmypy.json
 
 static/
 media/
+
+# Report files
+report.txt
+lint_errors.txt
+file_list.txt
+*.txt

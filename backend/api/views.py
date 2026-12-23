@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from api.filters import IngredientFilter, RecipeFilter
-from api.pagination import CustomPageNumberPagination
+from api.pagination import PageNumberPagination
 from api.permissions import IsAuthorOrReadOnly
 from api.serializers import (
     AvatarSerializer, IngredientSerializer, RecipeReadSerializer,
@@ -21,11 +21,11 @@ from recipes.models import (
 from users.models import Subscribe, User
 
 
-class CustomUserViewSet(UserViewSet):
-    pagination_class = CustomPageNumberPagination
+class UserViewSet(UserViewSet):
+    pagination_class = PageNumberPagination
 
     @action(detail=False, methods=['put', 'delete'],
-            permission_classes=[IsAuthenticated])
+            permission_classes=(IsAuthenticated,))
     def avatar(self, request):
         if request.method == 'PUT':
             serializer = AvatarSerializer(
@@ -37,7 +37,7 @@ class CustomUserViewSet(UserViewSet):
         request.user.avatar.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=False, permission_classes=[IsAuthenticated])
+    @action(detail=False, permission_classes=(IsAuthenticated,))
     def subscriptions(self, request):
         queryset = User.objects.filter(subscribers__user=request.user)
         page = self.paginate_queryset(queryset)
@@ -47,16 +47,17 @@ class CustomUserViewSet(UserViewSet):
         return self.get_paginated_response(serializer.data)
 
     @action(detail=True, methods=['post', 'delete'],
-            permission_classes=[IsAuthenticated])
+            permission_classes=(IsAuthenticated,))
     def subscribe(self, request, id=None):
         author = get_object_or_404(User, id=id)
         if request.method == 'POST':
             if request.user == author:
                 return Response(status=status.HTTP_400_BAD_REQUEST)
-            Subscribe.objects.create(user=request.user, author=author)
             serializer = UserWithRecipesSerializer(
-                author, context={'request': request}
+                author, data=request.data, context={'request': request}
             )
+            serializer.is_valid(raise_exception=True)
+            Subscribe.objects.create(user=request.user, author=author)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         Subscribe.objects.filter(user=request.user, author=author).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -71,17 +72,17 @@ class TagViewSet(viewsets.ReadOnlyModelViewSet):
 class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Ingredient.objects.all()
     serializer_class = IngredientSerializer
-    filter_backends = [DjangoFilterBackend]
+    filter_backends = (DjangoFilterBackend,)
     filterset_class = IngredientFilter
     pagination_class = None
 
 
 class RecipeViewSet(viewsets.ModelViewSet):
     queryset = Recipe.objects.all()
-    permission_classes = [IsAuthorOrReadOnly]
-    filter_backends = [DjangoFilterBackend]
+    permission_classes = (IsAuthorOrReadOnly,)
+    filter_backends = (DjangoFilterBackend,)
     filterset_class = RecipeFilter
-    pagination_class = CustomPageNumberPagination
+    pagination_class = PageNumberPagination
 
     def get_serializer_class(self):
         if self.action in ('list', 'retrieve'):
@@ -92,12 +93,12 @@ class RecipeViewSet(viewsets.ModelViewSet):
         serializer.save(author=self.request.user)
 
     @action(detail=True, methods=['post', 'delete'],
-            permission_classes=[IsAuthenticated])
+            permission_classes=(IsAuthenticated,))
     def favorite(self, request, pk=None):
         return self.add_or_remove(Favorite, request.user, pk)
 
     @action(detail=True, methods=['post', 'delete'],
-            permission_classes=[IsAuthenticated])
+            permission_classes=(IsAuthenticated,))
     def shopping_cart(self, request, pk=None):
         return self.add_or_remove(ShoppingCart, request.user, pk)
 
@@ -120,7 +121,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK
         )
 
-    @action(detail=False, permission_classes=[IsAuthenticated])
+    @action(detail=False, permission_classes=(IsAuthenticated,))
     def download_shopping_cart(self, request):
         ingredients = Ingredient.objects.filter(
             ingredient_recipes__recipe__in_shopping_cart__user=request.user

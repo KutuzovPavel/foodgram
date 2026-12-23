@@ -1,5 +1,8 @@
 import base64
+from collections import Counter
+
 from django.core.files.base import ContentFile
+from django.db import transaction
 from rest_framework import serializers
 
 from recipes.models import Ingredient, IngredientInRecipe, Recipe, Tag
@@ -191,12 +194,13 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
             )
 
         ingredients = [i['id'] for i in data['ingredients']]
-        if len(ingredients) != len(set(ingredients)):
+        if ingredients and Counter(ingredients).most_common(1)[0][1] > 1:
             raise serializers.ValidationError('Дубли ингредиентов.')
         if len(data['tags']) != len(set(data['tags'])):
             raise serializers.ValidationError('Дубли тегов.')
         return data
 
+    @transaction.atomic
     def create(self, validated_data):
         ingredients_data = validated_data.pop('ingredients')
         tags_data = validated_data.pop('tags')
@@ -208,6 +212,7 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
             )
         return recipe
 
+    @transaction.atomic
     def update(self, instance, validated_data):
         ingredients_data = validated_data.pop('ingredients')
         tags_data = validated_data.pop('tags')
