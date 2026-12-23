@@ -8,7 +8,7 @@ volumes:
 
 services:
   db:
-    image: postgres:13-alpine
+    image: postgres:16-alpine
     container_name: foodgram-db
     restart: always
     environment:

@@ -59,6 +59,9 @@ jobs:
             cd /home/ubuntu/foodgram
             sudo docker compose -f docker-compose.production.yml pull
             sudo docker compose -f docker-compose.production.yml down
+            # Удаление тома БД при переходе на новую версию, если необходимо.
+            # ВНИМАНИЕ: Это удалит все данные БД! Используйте только при первом обновлении.
+            # sudo docker volume rm foodgram_pg_data
             sudo docker compose -f docker-compose.production.yml up -d
             sudo docker compose -f docker-compose.production.yml up -d --force-recreate nginx
             sudo docker compose -f docker-compose.production.yml exec backend python manage.py migrate
