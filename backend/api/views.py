@@ -5,14 +5,14 @@ from django_filters.rest_framework import DjangoFilterBackend
 from djoser.views import UserViewSet
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from api.filters import IngredientFilter, RecipeFilter
 from api.pagination import PageNumberPagination
-from api.permissions import IsAuthorOrReadOnly
+from api.permissions import IsAuthorOrReadOnly, IsAuthenticatedOrReadOnly
 from api.serializers import (
-    AvatarSerializer, IngredientSerializer, RecipeReadSerializer,
+    AvatarSerializer, IngredientSerializer, RecipeMinifiedSerializer, RecipeReadSerializer,
     RecipeWriteSerializer, TagSerializer, UserWithRecipesSerializer
 )
 from recipes.models import (
@@ -23,6 +23,11 @@ from users.models import Subscribe, User
 
 class UserViewSet(UserViewSet):
     pagination_class = PageNumberPagination
+
+    def get_permissions(self):
+        if self.action in ('retrieve', 'list'):
+            return (AllowAny(),)
+        return super().get_permissions()
 
     @action(detail=False, methods=['put', 'delete'],
             permission_classes=(IsAuthenticated,))
@@ -53,13 +58,18 @@ class UserViewSet(UserViewSet):
         if request.method == 'POST':
             if request.user == author:
                 return Response(status=status.HTTP_400_BAD_REQUEST)
+            if Subscribe.objects.filter(user=request.user, author=author).exists():
+                return Response(status=status.HTTP_400_BAD_REQUEST)
             serializer = UserWithRecipesSerializer(
                 author, data=request.data, context={'request': request}
             )
             serializer.is_valid(raise_exception=True)
             Subscribe.objects.create(user=request.user, author=author)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
-        Subscribe.objects.filter(user=request.user, author=author).delete()
+        subscription = Subscribe.objects.filter(user=request.user, author=author)
+        if not subscription.exists():
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+        subscription.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -79,7 +89,7 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
 
 class RecipeViewSet(viewsets.ModelViewSet):
     queryset = Recipe.objects.all()
-    permission_classes = (IsAuthorOrReadOnly,)
+    permission_classes = (IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly)
     filter_backends = (DjangoFilterBackend,)
     filterset_class = RecipeFilter
     pagination_class = PageNumberPagination
@@ -108,8 +118,14 @@ class RecipeViewSet(viewsets.ModelViewSet):
             if model.objects.filter(user=user, recipe=recipe).exists():
                 return Response(status=status.HTTP_400_BAD_REQUEST)
             model.objects.create(user=user, recipe=recipe)
-            return Response(status=status.HTTP_201_CREATED)
-        model.objects.filter(user=user, recipe=recipe).delete()
+            serializer = RecipeMinifiedSerializer(
+                recipe, context={'request': self.request}
+            )
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        instance = model.objects.filter(user=user, recipe=recipe)
+        if not instance.exists():
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+        instance.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=['get'], url_path='get-link')

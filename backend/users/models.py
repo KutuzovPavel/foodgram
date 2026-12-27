@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from django.core.validators import RegexValidator
+
 
 MAX_EMAIL_LENGTH = 254
 MAX_NAME_LENGTH = 150
@@ -16,6 +18,12 @@ class User(AbstractUser):
         'уникальный юзернейм',
         max_length=MAX_NAME_LENGTH,
         unique=True,
+        validators=[
+            RegexValidator(
+                regex=r'^[\w.@+-]+\Z',
+                message='Недопустимые символы в username.'
+            )
+        ],
     )
     first_name = models.CharField(
         'имя',
