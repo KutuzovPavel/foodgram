@@ -7,8 +7,8 @@ from recipes.views import recipe_redirect
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/auth/', include('djoser.urls.authtoken')),
     path('api/', include('api.urls')),
-    path('auth/', include('djoser.urls.authtoken')),
     path('s/<int:pk>/', recipe_redirect),
 ]
 
