@@ -30,6 +30,7 @@ class UserViewSet(UserViewSet):
         return super().get_permissions()
 
     @action(detail=False, methods=['put', 'delete'],
+            url_path='me/avatar',
             permission_classes=(IsAuthenticated,))
     def avatar(self, request):
         if request.method == 'PUT':
@@ -39,17 +40,23 @@ class UserViewSet(UserViewSet):
             serializer.is_valid(raise_exception=True)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
-        request.user.avatar.delete()
+        if request.user.avatar:
+            request.user.avatar.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=False, permission_classes=(IsAuthenticated,))
     def subscriptions(self, request):
         queryset = User.objects.filter(subscribers__user=request.user)
         page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = UserWithRecipesSerializer(
+                page, many=True, context={'request': request}
+            )
+            return self.get_paginated_response(serializer.data)
         serializer = UserWithRecipesSerializer(
-            page, many=True, context={'request': request}
+            queryset, many=True, context={'request': request}
         )
-        return self.get_paginated_response(serializer.data)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['post', 'delete'],
             permission_classes=(IsAuthenticated,))
@@ -57,18 +64,27 @@ class UserViewSet(UserViewSet):
         author = get_object_or_404(User, id=id)
         if request.method == 'POST':
             if request.user == author:
-                return Response(status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {'errors': 'Нельзя подписаться на самого себя.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
             if Subscribe.objects.filter(user=request.user, author=author).exists():
-                return Response(status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {'errors': 'Вы уже подписаны на этого пользователя.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            Subscribe.objects.create(user=request.user, author=author)
             serializer = UserWithRecipesSerializer(
                 author, data=request.data, context={'request': request}
             )
             serializer.is_valid(raise_exception=True)
-            Subscribe.objects.create(user=request.user, author=author)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         subscription = Subscribe.objects.filter(user=request.user, author=author)
         if not subscription.exists():
-            return Response(status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {'errors': 'Вы не подписаны на этого пользователя.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         subscription.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
