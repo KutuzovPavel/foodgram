@@ -12,8 +12,13 @@ from api.filters import IngredientFilter, RecipeFilter
 from api.pagination import PageNumberPagination
 from api.permissions import IsAuthorOrReadOnly, IsAuthenticatedOrReadOnly
 from api.serializers import (
-    AvatarSerializer, IngredientSerializer, RecipeMinifiedSerializer, RecipeReadSerializer,
-    RecipeWriteSerializer, TagSerializer, UserWithRecipesSerializer
+    AvatarSerializer,
+    IngredientSerializer,
+    RecipeMinifiedSerializer,
+    RecipeReadSerializer,
+    RecipeWriteSerializer,
+    TagSerializer,
+    UserWithRecipesSerializer,
 )
 from recipes.models import (
     Favorite, Ingredient, Recipe, ShoppingCart, Tag
@@ -73,10 +78,15 @@ class UserViewSet(UserViewSet):
                     {'errors': 'Нельзя подписаться на самого себя.'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
-            if Subscribe.objects.filter(user=request.user, author=author).exists():
+            if (
+                Subscribe.objects.filter(
+                    user=request.user,
+                    author=author,
+                ).exists()
+            ):
                 return Response(
                     {'errors': 'Вы уже подписаны на этого пользователя.'},
-                    status=status.HTTP_400_BAD_REQUEST
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
             Subscribe.objects.create(user=request.user, author=author)
             serializer = UserWithRecipesSerializer(
@@ -89,7 +99,10 @@ class UserViewSet(UserViewSet):
                 ).data,
                 status=status.HTTP_201_CREATED
             )
-        subscription = Subscribe.objects.filter(user=request.user, author=author)
+        subscription = Subscribe.objects.filter(
+            user=request.user, author=author
+        )
+
         if not subscription.exists():
             return Response(
                 {'errors': 'Вы не подписаны на этого пользователя.'},
