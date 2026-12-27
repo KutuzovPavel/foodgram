@@ -34,6 +34,11 @@ class UserViewSet(UserViewSet):
             permission_classes=(IsAuthenticated,))
     def avatar(self, request):
         if request.method == 'PUT':
+            if 'avatar' not in request.data or not request.data.get('avatar'):
+                return Response(
+                    {'avatar': ['Обязательное поле.']},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
             serializer = AvatarSerializer(
                 request.user, data=request.data, partial=True
             )
@@ -77,8 +82,13 @@ class UserViewSet(UserViewSet):
             serializer = UserWithRecipesSerializer(
                 author, data=request.data, context={'request': request}
             )
-            serializer.is_valid(raise_exception=True)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            serializer.is_valid(raise_exception=False)
+            return Response(
+                UserWithRecipesSerializer(
+                    author, context={'request': request}
+                ).data,
+                status=status.HTTP_201_CREATED
+            )
         subscription = Subscribe.objects.filter(user=request.user, author=author)
         if not subscription.exists():
             return Response(
@@ -101,6 +111,13 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
     filter_backends = (DjangoFilterBackend,)
     filterset_class = IngredientFilter
     pagination_class = None
+
+    def get_queryset(self):
+        queryset = Ingredient.objects.all()
+        name = self.request.query_params.get('name')
+        if name:
+            queryset = queryset.filter(name__istartswith=name)
+        return queryset
 
 
 class RecipeViewSet(viewsets.ModelViewSet):
