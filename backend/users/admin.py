@@ -10,6 +10,9 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ('email', 'username')
     list_filter = ('email', 'username')
     empty_value_display = '-пусто-'
+    add_fieldsets = BaseUserAdmin.add_fieldsets + (
+        (None, {'fields': ('first_name', 'last_name')}),
+    )
 
 
 @admin.register(Subscribe)
@@ -17,3 +20,4 @@ class SubscribeAdmin(admin.ModelAdmin):
     list_display = ('id', 'user', 'author')
     search_fields = ('user__username', 'author__username')
     empty_value_display = '-пусто-'
+
